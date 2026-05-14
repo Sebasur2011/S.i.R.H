@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "Vacancy": {
+      "title": "Vacancy",
+      "description": "A job opening published by the company.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "requirements": { "type": "string" },
+        "salary": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["title", "description", "requirements", "location", "createdAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "A candidate's submission for a vacancy.",
+      "type": "object",
+      "properties": {
+        "vacancyId": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "applicantEmail": { "type": "string" },
+        "cvText": { "type": "string" },
+        "score": { "type": "number" },
+        "category": { "type": "string", "enum": ["Cumple", "No cumple"] },
+        "justification": { "type": "string" },
+        "appliedAt": { "type": "integer" }
+      },
+      "required": ["vacancyId", "applicantName", "applicantEmail", "cvText", "score", "category", "justification", "appliedAt"]
+    }
+  },
+  "firestore": {
+    "/vacancies/{vacancyId}": {
+      "schema": "Vacancy",
+      "description": "Collection of job vacancies."
+    },
+    "/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "Collection of applicant submissions."
+    }
+  }
+}

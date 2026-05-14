@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    // TEST GLOBAL - DEFINITIVO
+    match /{document=**} {
+      allow read, write: if true;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "palaciodavid004@gmail.com" ||
+        request.auth.token.email == "sebasur2011@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/users/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validations
+    function isValidVacancy(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() <= 5000 &&
+             data.requirements is string && data.requirements.size() <= 5000 &&
+             data.location is string && data.location.size() <= 200 &&
+             data.createdAt is int;
+    }
+
+    function isValidApplication(data) {
+      return data.vacancyId is string && isValidId(data.vacancyId) &&
+             data.applicantName is string && data.applicantName.size() > 0 && data.applicantName.size() <= 200 &&
+             data.applicantEmail is string && data.applicantEmail.size() > 0 && data.applicantEmail.size() <= 200 &&
+             data.cvText is string && data.cvText.size() <= 100000 &&
+             data.score is number && data.score >= 0 && data.score <= 100 &&
+             data.category in ['Cumple', 'No cumple'] &&
+             data.justification is string && data.justification.size() <= 5000 &&
+             data.appliedAt is int;
+    }
+
+    function isValidCompany(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.industry is string &&
+             data.location is string &&
+             ( !('website' in data) || data.website is string ) &&
+             data.status in ['active', 'inactive'] &&
+             data.createdAt is int;
+    }
+
+    // Vacancies
+    match /vacancies/{vacancyId} {
+      allow read: if true; // Public can see vacancies
+      allow create: if isAdmin() && isValidVacancy(incoming()) && isValidId(vacancyId);
+      allow update: if isAdmin() && isValidVacancy(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Applications
+    match /applications/{applicationId} {
+      allow create: if isValidApplication(incoming()) && isValidId(applicationId);
+      allow list: if isAdmin();
+      allow get: if isAdmin();
+      allow update: if isAdmin() && isValidApplication(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Companies
+    match /companies/{companyId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidCompany(incoming());
+      allow update: if isAdmin() && isValidCompany(incoming());
+      allow delete: if isAdmin();
+    }
+    
+    // Admin collections
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
