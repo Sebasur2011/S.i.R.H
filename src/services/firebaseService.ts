@@ -20,7 +20,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import { Vacancy, Application, Company, UserAdmin } from '../types';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app, "ai-studio-f71b8a4d-ca28-40f9-8201-62880c66a8b9");
 export const auth = getAuth(app);
 
 enum OperationType {
@@ -77,7 +77,7 @@ async function testConnection() {
 testConnection();
 
 // --- LOCAL STORAGE FALLBACK ENGINE ---
-const IS_LOCAL_MODE = true; // Forzamos modo local para solucionar el problema del usuario
+const IS_LOCAL_MODE = false; // Desactivado para usar Firebase real
 
 const localDB = {
   get: <T>(collection: string): T[] => {
